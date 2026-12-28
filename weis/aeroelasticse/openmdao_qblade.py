@@ -31,6 +31,7 @@ from wisdem.commonse.cylinder_member import get_nfull
 import wisdem.commonse.utilities              as util
 from wisdem.rotorse.rotor_power             import eval_unsteady
 from wisdem.floatingse.floating_frame import NULL, NNODES_MAX, NELEM_MAX
+from weis.dlc_driver import dlc_generator
 from weis.dlc_driver.dlc_generator    import DLCGenerator
 from weis.dlc_driver.dlc_generator    import DLCInstance
 from weis.aeroelasticse.CaseGen_General import CaseGen_General
@@ -1959,13 +1960,34 @@ class QBLADELoadCases(ExplicitComponent):
             logger.warning('WARNING: DLC 1.1 is being used for AEP calculations.  Use the AEP DLC for more accurate wind modeling with constant TI.')
 
         if self.qb_vt['QSim']['DLCGenerator']:
+            # va gt
             idx_pwrcrv = []
             U = []
             for i_case in range(dlc_generator.n_cases):
                 if dlc_generator.cases[i_case].label == DLC_label_for_AEP:
                     idx_pwrcrv = np.append(idx_pwrcrv, i_case)
                     U = np.append(U, dlc_generator.cases[i_case].URef)
+            # idx_pwrcrv = np.array([], dtype=int)
+            # U = []
+            # for i_case in range(dlc_generator.n_cases):
+            #     if dlc_generator.cases[i_case].label == DLC_label_for_AEP:
+            #         idx_pwrcrv = np.append(idx_pwrcrv, int(i_case))
+            #         U = np.append(U, dlc_generator.cases[i_case].URef)
             
+            # n_available = len(sum_stats)
+            # n_expected  = dlc_generator.n_cases
+            # if n_available < n_expected:
+            #     missing = n_expected - n_available
+            #     raise RuntimeError(
+            #         f"QBlade produced {n_available} output files, but {n_expected} were expected "
+            #         f"({missing} simulation(s) missing). Ensure that all QBlade simulations "
+            #         f"completed successfully before post-processing."
+            #     )
+            # valid_mask   = idx_pwrcrv < n_available
+            # idx_pwrcrv   = idx_pwrcrv[valid_mask]
+            # U            = U[valid_mask]
+            # va gt
+
             stats_pwrcrv = sum_stats.iloc[idx_pwrcrv].copy()
         
         else:
