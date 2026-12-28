@@ -43,6 +43,7 @@ The installation instructions below use the environment name, "qbweiscm2-env," b
         conda activate qbweiscm2-env
         conda install -y petsc4py mpi4py pyoptsparse     # (Mac / Linux only, sometimes Windows users may need to install mpi4py)
         pip install -e .
+     These commands also install the packages required by WEIS. The main ones are listed, with their reference versions, in [weis_dependencies.md](weis_dependencies.md).
 
 3. Apply the required changes to WISDEM. QBtoWEIS-CM2 needs a modified version of WISDEM 3.19.0. Edit the installed files as described in [wisdem_dependencies_and_changes.md](wisdem_dependencies_and_changes.md).
 
@@ -125,6 +126,7 @@ Verify that the correct package versions are installed (with the environment act
         conda list openfast   # openfast and openfast_io should both be 4.0.2
         conda list wisdem     # wisdem should be 3.19.0
 
+The reference versions of the other packages are listed in [weis_dependencies.md](weis_dependencies.md) (WEIS) and [wisdem_dependencies_and_changes.md](wisdem_dependencies_and_changes.md) (WISDEM).
 If a version does not match, reinstall only the affected package:
 
         conda install -c conda-forge openfast==4.0.2
