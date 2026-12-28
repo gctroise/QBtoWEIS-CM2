@@ -41,6 +41,9 @@ classifiers = [  # Optional
 ]
 
 dependencies = [
+  "dill",
+  "floris==4.2.1",
+  "jsonmerge",
   "marmot-agents>=0.2.5",
   "mat4py",
   "moorpy",

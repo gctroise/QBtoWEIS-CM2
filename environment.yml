@@ -5,6 +5,7 @@ channels:
 dependencies:
   - dash
   - dill
+  - floris==4.2.1
   - jsonmerge
   - mat4py
   - nlopt
@@ -12,7 +13,7 @@ dependencies:
   - openfast==4.0.2
   - openraft==1.3.2
   - osqp  
-  - pcrunch<=1.9
+  - pcrunch==1.1.0
   - pip
   - pyhams==1.3.0
   #- pyoptsparse
