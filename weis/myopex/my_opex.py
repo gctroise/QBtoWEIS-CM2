@@ -25,10 +25,17 @@ class myopex(om.ExplicitComponent):
         self.add_input('distance_to_shore', val=100, units='km')
         self.add_input('plant_turbine_spacing', val=7)
         self.add_input('plant_row_spacing', val=7)
-        
+
+        # va gt
+        self.add_input('usd_per_eur', val=1.0534, desc='USD per 1 EUR, 2022 annual average exchange rate')
+        # va gt
+
         self.add_output('capacity_factor_opex', val=0.5)
         self.add_output('power_density', val=5.0, units='MW/km**2')
         self.add_output('opex_cost', val=70.0, units='MUSD/year')
+        # # va gt
+        # self.add_output('opex_cost_eur', val=70.0, units='MEUR/year') # EUR 2022
+        # # va gt
         self.add_output('opex_cost_kW', val=wt_init["costs"]["opex_per_kW"], units='USD/kW/year')
 
     def compute(self, inputs, outputs, discrete_inputs, discrete_outputs):
@@ -50,14 +57,19 @@ class myopex(om.ExplicitComponent):
         pd=inputs['rated_power']/1e6 \
             /(inputs['plant_turbine_spacing']*inputs['plant_row_spacing']*inputs['rotor_diameter']**2/1e6) # in MW/km^2
         outputs['power_density']=pd
-        
-        opex=(inputs['rated_power']/1e6*discrete_inputs['turbine_number']) \
+
+        # va gt
+        opex_eur=(inputs['rated_power']/1e6*discrete_inputs['turbine_number']) \
                                 *7.224e-2*cf**0.84 \
                                 *inputs['distance_to_shore']**0.19 \
-                                *pd**0.22
+                                *pd**0.22 # M€(2022)
+        opex = opex_eur*inputs['usd_per_eur'] # MUSD(2022)
+
         outputs['opex_cost'] = opex
+        # outputs['opex_cost_eur'] = opex_eur # M€(2022)
         outputs['opex_cost_kW'] = opex*1e6 \
                 /(inputs['rated_power']/1e3*discrete_inputs['turbine_number'])
+        # va gt
 
 if __name__=='__main__':
     fname_wt_input='../IEA-15-240-RWT_VolturnUS-S.yaml'
@@ -80,5 +92,8 @@ if __name__=='__main__':
 
     prob.run_model()
 
-    print('Opex_cost = ', prob.get_val('myopex.opex_cost'), 'M€/year')
-    print('Opex_cost_kw = ', prob.get_val('myopex.opex_cost_kW'), '€/kW/year')
+    # va gt
+    # print('Opex_cost_eur = ', prob.get_val('myopex.opex_cost_eur'), 'M€(2022)/year')
+    print('Opex_cost = ', prob.get_val('myopex.opex_cost'), 'MUSD(2022)/year')
+    print('Opex_cost_kw = ', prob.get_val('myopex.opex_cost_kW'), 'USD(2022)/kW/year')
+    # va gt
