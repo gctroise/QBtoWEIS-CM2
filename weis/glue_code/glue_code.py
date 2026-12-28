@@ -26,6 +26,13 @@ from rosco.toolbox.inputs.validation import load_rosco_yaml
 from wisdem.inputs import load_yaml
 from wisdem.commonse.cylinder_member import get_nfull
 
+# va gt
+try:
+    from wisdem.orbit.api.wisdem import OrbitWisdem
+except ImportError:
+    OrbitWisdem = None
+# va gt
+
 from weis.aeroelasticse.openmdao_qblade import QBLADELoadCases
 try:
     from weis.gebt.sonata_wrapper import SONATA_WEIS
@@ -45,6 +52,130 @@ from weis.economic.fcr_calculation import fcr
 
 
 weis_dir = os.path.realpath(os.path.join(os.path.dirname(__file__),'../../'))
+
+# va gt
+def _patch_orbit_skip_oss_for_single_turbine():
+    """Patch OrbitWisdem.compute to skip OSS phases for single-turbine projects.
+
+
+    The original compile_orbit_config_file approach fails because removing OSS
+    reduces capex_breakdown from 13 to 11 entries, causing a shape mismatch when
+    assigning to the fixed-size OpenMDAO output array, which silently prevents
+    any output update.  Patching compute() directly avoids this issue.
+    """
+
+
+    if OrbitWisdem is None:
+        print("[WEIS-ORBIT-PATCH] OrbitWisdem not imported, patch not applied.")
+        return
+
+
+    if getattr(OrbitWisdem, "_weis_skip_oss_for_single_turbine_patch", False):
+        print("[WEIS-ORBIT-PATCH] Patch already applied, skipping.")
+        return
+
+
+    from wisdem.orbit import ProjectManager as _ProjectManager
+
+
+    original_compile = OrbitWisdem.compile_orbit_config_file
+
+
+    def _patched_compute(self, inputs, outputs, discrete_inputs, discrete_outputs):
+        # Build config (original logic, unmodified)
+        config = original_compile(self, inputs, outputs, discrete_inputs, discrete_outputs)
+
+
+        n_turbines = config.get("plant", {}).get(
+            "num_turbines", int(discrete_inputs["number_of_turbines"])
+        )
+        print(
+            f"[WEIS-ORBIT-PATCH] compute called: n_turbines={n_turbines} "
+            f"(discrete_input={discrete_inputs['number_of_turbines']!r})"
+        )
+
+
+        if int(n_turbines) <= 1:
+            # Remove OSS design phase
+            config["design_phases"] = [
+                p for p in config["design_phases"]
+                if p != "OffshoreSubstationDesign"
+            ]
+            # Remove OSS install phase (dict for floating, list for fixed)
+            ip = config.get("install_phases")
+            if isinstance(ip, dict):
+                ip.pop("OffshoreSubstationInstallation", None)
+            elif isinstance(ip, list):
+                config["install_phases"] = [
+                    p for p in ip if p != "OffshoreSubstationInstallation"
+                ]
+            # Remove top-level OSS install phase config block
+            config.pop("OffshoreSubstationInstallation", None)
+            print(
+                f"[WEIS-ORBIT-PATCH] >>> OSS phases removed. "
+                f"design_phases={config['design_phases']}, "
+                f"install_phases={config.get('install_phases')}"
+            )
+
+
+        try:
+            project = _ProjectManager(config)
+            project.run()
+
+
+            print(f"[WEIS-ORBIT-PATCH] project.system_costs keys: {list(project.system_costs.keys())}")
+            print(f"[WEIS-ORBIT-PATCH] project.installation_costs keys: {list(project.installation_costs.keys())}")
+            print(f"[WEIS-ORBIT-PATCH] project.bos_capex = {project.bos_capex}")
+
+
+            capacity_kW = (
+                1e3 * float(inputs["turbine_rating"][0]) * int(n_turbines)
+            )
+            outputs["bos_capex"]          = project.bos_capex
+            outputs["soft_capex"]         = project.soft_capex
+            outputs["project_capex"]      = project.project_capex
+            outputs["total_capex"]        = (
+                project.bos_capex + project.soft_capex + project.project_capex
+            )
+            outputs["total_capex_kW"]     = outputs["total_capex"] / capacity_kW
+            outputs["installation_time"]  = project.installation_time
+            outputs["installation_capex"] = project.installation_capex
+            outputs["system_capex"]       = project.system_capex
+
+
+            # capex_breakdown has a fixed size of 13 in the OpenMDAO output.
+            # Pad with zeros when fewer phases are run (e.g., n_turbines=1).
+            breakdown_values = list(project.capex_breakdown.values())
+            n_out = len(outputs["capex_breakdown"])
+            padded = breakdown_values[:n_out] + [0.0] * max(0, n_out - len(breakdown_values))
+            outputs["capex_breakdown"] = padded
+
+
+            print(f"[WEIS-ORBIT-PATCH] outputs['total_capex_kW'] = {outputs['total_capex_kW']}")
+            print(list(project.capex_breakdown.keys()))
+
+
+            fnametemp = "test_orbit_output.dat"
+            with open(fnametemp, "w+") as f:
+                for key, value in project.capex_breakdown.items():
+                    f.write("%s:%s\n" % (key, value))
+
+
+        except Exception as e:
+            import traceback
+            print(f"[WEIS-ORBIT-PATCH] *** EXCEPTION inside patched compute: {e} ***")
+            traceback.print_exc()
+
+
+    OrbitWisdem.compute = _patched_compute
+    OrbitWisdem._weis_skip_oss_for_single_turbine_patch = True
+    print("[WEIS-ORBIT-PATCH] Patch successfully applied to OrbitWisdem.compute")
+
+
+
+
+_patch_orbit_skip_oss_for_single_turbine()
+# va gt
 
 class WindPark(om.Group):
     # Openmdao group to run the analysis of the wind turbine
@@ -1525,4 +1656,7 @@ class WindPark(om.Group):
                 self.connect("rotorse.rp.powercurve.Ct_aero","wlf.Ct_out")
 
                 self.connect("raft.stats_pitch_avg", "wlf.tilt_vals")
+            # va gt
+            self.connect('rotorse.rp.powercurve.rated_V', 'wlf.Vrated')
+            # va gt
         #va gt 

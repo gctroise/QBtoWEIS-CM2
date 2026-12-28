@@ -23,6 +23,112 @@ import pandas as pd
 
 from datetime import datetime
 
+# va gt
+def _compute_alignment_fraction(layout_x, layout_y, diam, wd_bins, freq_table,
+                                alignment_tolerance_deg=15.0):
+    """Compute the frequency-weighted fraction of downwind turbine pairs that are
+    aligned with the wind direction.
+
+
+
+
+    For each wind-direction bin, a pair (i→j) is counted as 'aligned' when:
+      - turbine j is downwind of i (positive dot product with wind vector)
+      - the angle between the i→j vector and the wind direction is within
+        *alignment_tolerance_deg*.
+
+
+
+
+    The result is a single scalar in [0, 1]:
+      - 1  = all downwind pairs are aligned for all wind directions
+      - 0  = no pair is ever aligned with the wind
+
+
+
+
+    Diagnostic only: this fraction is NOT used in the WP3 wake loss correction.
+    The FLORIS wake loss factor already accounts for how often turbines are
+    aligned, so weighting the correction by this fraction would count the
+    alignment twice.
+    """
+    layout_x = np.asarray(layout_x, dtype=float)
+    layout_y = np.asarray(layout_y, dtype=float)
+    n_turb = len(layout_x)
+    if n_turb < 2:
+        return 1.0
+
+
+
+
+    freq = np.asarray(freq_table, dtype=float)
+    if freq.ndim > 1:
+        freq = freq.sum(axis=1)          # sum over wind-speed bins → shape (n_wd,)
+    total = freq.sum()
+    if total <= 0.0:
+        return 0.0
+    freq = freq / total
+
+
+
+
+    # Inter-turbine vectors (i→j): dx[i,j] = x[j]-x[i], shape (n_turb, n_turb)
+    dx = layout_x[np.newaxis, :] - layout_x[:, np.newaxis]
+    dy = layout_y[np.newaxis, :] - layout_y[:, np.newaxis]
+    dist = np.sqrt(dx**2 + dy**2)
+    valid = dist > 0.5 * diam          # exclude self and co-located turbines
+    np.fill_diagonal(valid, False)
+
+
+
+
+    cos_tol = np.cos(np.deg2rad(alignment_tolerance_deg))
+    weighted_sum = 0.0
+    freq_used = 0.0
+
+
+
+
+    for wd, fw in zip(wd_bins, freq):
+        if fw <= 0.0:
+            continue
+        # Meteorological convention: wind blows FROM direction wd.
+        # The direction the wind moves TOWARDS is wd+180 (mod 360).
+        going = np.deg2rad((wd + 180.0) % 360.0)
+        wx = np.sin(going)
+        wy = np.cos(going)
+
+
+
+
+        dot = dx * wx + dy * wy          # scalar projection of i→j onto wind vector
+        downwind = valid & (dot > 0.0)   # j is downwind of i
+        n_downwind = int(downwind.sum())
+        if n_downwind == 0:
+            continue
+
+
+
+
+        # cos of angle between i→j vector and wind direction
+        cos_angle = np.where(downwind, dot / np.maximum(dist, 1.0e-9), 0.0)
+        cos_angle = np.clip(cos_angle, -1.0, 1.0)
+        n_aligned = int((downwind & (cos_angle >= cos_tol)).sum())
+
+
+
+
+        weighted_sum += fw * (n_aligned / n_downwind)
+        freq_used += fw
+
+
+
+
+    if freq_used <= 0.0:
+        return 0.0
+    return weighted_sum / freq_used
+# va gt
+
 def weibull_func(U, A, k):
     return (k / A) * (U / A) ** (k - 1) * np.exp(-((U / A) ** k))
 
@@ -43,8 +149,14 @@ def estimate_weibull(wind_data_file):
     return A_fit, k_fit, weibull_Vmean
 
 class calculationWLF:
+    # va gt    
+    # def __init__(self,diam, hub_height, turb_spacing, row_spacing, nturb_per_row, nturbine, wind_data_file, floris_input, override_layout, 
+    #              V_out, P_out, Cp_out, Ct_out, correct_by_tilt=False, tilt_val=None, vel_tilt=None, farm_alignment_angle=0.0):
     def __init__(self,diam, hub_height, turb_spacing, row_spacing, nturb_per_row, nturbine, wind_data_file, floris_input, override_layout, 
-                 V_out, P_out, Cp_out, Ct_out, correct_by_tilt=False, tilt_val=None, vel_tilt=None, farm_alignment_angle=0.0):
+                 V_out, P_out, Cp_out, Ct_out, correct_by_tilt=False, tilt_val=None, vel_tilt=None, farm_alignment_angle=0.0, 
+                 use_alignment_reduction=False, max_reduction_fraction=0.05, alignment_tolerance_deg=15.0, V_rated=None):
+    # va gt
+                
         self.diam=diam
         self.hub_height=hub_height
         self.turb_spacing=turb_spacing
@@ -60,11 +172,25 @@ class calculationWLF:
         self.Ct_out=Ct_out
 
         self.wlf=0.0
+        # va gt
+        self.wlf_raw=0.0
+        self.alignment_fraction=0.0
+        self.alignment_reduction_coeff=1.0
+        # va gt
 
         self.correct_by_tilt=correct_by_tilt
         self.tilt_val=tilt_val
         self.vel_tilt=vel_tilt
         self.farm_alignment_angle=farm_alignment_angle
+
+        # va gt
+        self.use_alignment_reduction=use_alignment_reduction
+        self.max_reduction_fraction=max_reduction_fraction
+        self.alignment_tolerance_deg=alignment_tolerance_deg
+        self.prob_below_rated=1.0
+        self.effective_max_reduction=max_reduction_fraction
+        self.V_rated=V_rated
+        # va gt
 
     def run(self):
         #%% import wind data
@@ -177,7 +303,41 @@ class calculationWLF:
         farm_power = fmodel.get_farm_power()
         expected_farm_power = fmodel.get_expected_farm_power()
         farm_aep = fmodel.get_farm_AEP()
-        self.wlf=np.abs((farm_aep-farm_aep_no_wake)/farm_aep_no_wake)
+        # va gt
+        # self.wlf=np.abs((farm_aep-farm_aep_no_wake)/farm_aep_no_wake)
+        self.wlf_raw=np.abs((farm_aep-farm_aep_no_wake)/farm_aep_no_wake)
+        self.wlf=self.wlf_raw
+        if self.use_alignment_reduction:
+            self.alignment_fraction = _compute_alignment_fraction(
+                np.asarray(fmodel.layout_x, dtype=float),
+                np.asarray(fmodel.layout_y, dtype=float),
+                self.diam,
+                wind_rose.wind_directions,
+                wind_rose.freq_table,
+                self.alignment_tolerance_deg)
+            # alignment_fraction is computed for diagnostics only (see docstring).
+            # The WP3 correction applies only in partial-load operation, so the
+            # D3.2 reduction is scaled by the probability that wind is below rated.
+            if self.V_rated is not None:
+                V_rated = float(self.V_rated)
+            else:
+                # Fallback: estimate V_rated from the power curve
+                P_max = np.max(self.P_out)
+                if P_max > 0.0:
+                    idx_rated = int(np.argmax(self.P_out >= 0.99 * P_max))
+                    V_rated = float(self.V_out[idx_rated])
+                else:
+                    V_rated = np.inf
+            self.prob_below_rated = float(weibull_min.cdf(V_rated, k_fit, 0.0, A_fit))
+            self.effective_max_reduction = self.max_reduction_fraction * self.prob_below_rated
+            # WP3 repositioning control (D3.2) reduces the wake losses of interacting
+            # turbine pairs. The FLORIS wake loss factor already comes from those pairs,
+            # so the D3.2 relative reduction is applied to the whole WLF, weighted by
+            # the time fraction below rated wind speed.
+            # self.alignment_reduction_coeff = 1.0 - self.effective_max_reduction * (1.0 - self.alignment_fraction)
+            self.alignment_reduction_coeff = 1.0 - self.effective_max_reduction 
+            self.wlf = self.wlf_raw * self.alignment_reduction_coeff
+# va gt
 
         #%% Display results
         np.set_printoptions(linewidth=200)
@@ -187,6 +347,17 @@ class calculationWLF:
         print(f"Farm AEP is {farm_aep/1e9:.2f} GWh with wake losses")
         print(f"Farm AEP is {farm_aep_no_wake/1e9:.2f} GWh without wake losses")
         print(f"Farm overall wake loss is {(farm_aep-farm_aep_no_wake)/farm_aep_no_wake:.3f}")
+
+        # va gt
+        print(f"Wake loss factor raw               = {self.wlf_raw:.4f}")
+        if self.use_alignment_reduction:
+            print(f"Turbine alignment fraction         = {self.alignment_fraction:.4f}")
+            print(f"Probability V < V_rated            = {self.prob_below_rated:.4f}")
+            print(f"Effective max reduction fraction   = {self.effective_max_reduction:.4f}")
+            print(f"Alignment-based reduction coeff    = {self.alignment_reduction_coeff:.4f}")
+            print(f"Wake loss factor corrected         = {self.wlf:.4f}")
+        #va gt
+
         # fig1 =plt.subplot()
         # horizontal_plane = \
         #     calculate_horizontal_plane_with_turbines(fmodel, \

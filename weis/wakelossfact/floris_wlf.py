@@ -1,5 +1,7 @@
 """Wake loss factor API"""
 
+from wisdem import inputs
+
 from weis.wakelossfact.wlf_calculation import calculationWLF as wlf
 
 import openmdao.api as om
@@ -102,6 +104,9 @@ class wakelossfactor(om.ExplicitComponent):
         # self.add_input('vel_tilt', val=np.zeros(n_ws), units='m/s',      desc='velocity values for tilt correction in wake loss calculation')
         
         self.add_input('farm_alignment_angle', val=0.0)
+        # va gt
+        self.add_input('Vrated', val=11.0, units='m/s', desc='rated wind speed')
+        # va gt
 
         self.wind_data_file=self.options['modeling_options']['Floris']["floris_wind_data_file"]
         self.floris_input=self.options['modeling_options']['Floris']["floris_config_file"]
@@ -109,10 +114,23 @@ class wakelossfactor(om.ExplicitComponent):
         self.override_layout=self.options['modeling_options']['Floris']['override_layout']
         self.farm_alignment_angle=self.options['modeling_options']['Floris']['alignment_angle'] 
 
+        # va gt
+        self.use_alignment_reduction=self.options['modeling_options']['Floris'].get('use_alignment_reduction', False)
+        self.max_reduction_fraction=self.options['modeling_options']['Floris'].get('max_reduction_fraction', 0.05)
+        self.alignment_tolerance_deg=self.options['modeling_options']['Floris'].get('alignment_tolerance_deg', 15.0)
+        # va gt
+
         self.add_output('Cp_out_post', val=np.zeros(n_ws),                   desc='rotor aero power coefficient')
         self.add_output('Ct_out_post', val=np.zeros(n_ws),                   desc='rotor aero thrust coefficient')
         self.add_output('tilt_vals_post', val=np.zeros(self.options['modeling_options']['DLC_driver']['n_cases']),                   desc='tilt values for floris pitch correction')
         # self.add_output('tilt_vals_post', val=np.zeros(n_ws),                   desc='tilt values for floris pitch correction')
+
+        # va gt
+        self.add_output('wake_loss_factor_raw',                val=0.15, desc='wake loss factor before WP3 control reduction')
+        self.add_output('wake_loss_alignment_fraction',        val=0.0,  desc='frequency-weighted fraction of aligned downwind turbine pairs (diagnostic, not used in the correction)')
+        self.add_output('wake_loss_alignment_reduction_coeff', val=1.0,  desc='coefficient applied to raw WLF for WP3 repositioning control (1=no reduction)')
+        self.add_output('wake_loss_prob_below_rated',          val=1.0,  desc='probability that wind speed is below rated, used to scale the WP3 control reduction')
+        # va gt
 
         mydata= pd.read_table(self.wind_data_file, skiprows=[1])
         time_series = TimeSeries(
@@ -139,6 +157,10 @@ class wakelossfactor(om.ExplicitComponent):
         Cp_out=inputs["Cp_out"]
         Ct_out=inputs["Ct_out"]
 
+        # va gt
+        V_rated=float(inputs["Vrated"][0])
+        # va gt
+
         # path_floris, path_turbine = write_turb_file(inputs['V_out'], inputs['P_out'], inputs['Ct_out'], self.floris_input, self.floris_input+"/turbine/turbine_input_data.yaml")
         
         nturbine=discrete_inputs['turbine_number']
@@ -149,15 +171,41 @@ class wakelossfactor(om.ExplicitComponent):
             outputs['tilt_vals_post']=tilts
             vel_tilt=self.options['modeling_options']['DLC_driver']['DLCs']['DLC'=='1.1']['wind_speed']
             
+            # va gt
+            # wlf_calc=wlf(diam, hub_height, turb_spacing, row_spacing, self.nturbine_per_row, nturbine, self.wind_data_file, \
+            #           self.floris_input, self.override_layout, V_out, P_out, Cp_out, Ct_out, 
+            #           correct_by_tilt=True, tilt_val=tilts, vel_tilt=vel_tilt, farm_alignment_angle=self.farm_alignment_angle)
             wlf_calc=wlf(diam, hub_height, turb_spacing, row_spacing, self.nturbine_per_row, nturbine, self.wind_data_file, \
                       self.floris_input, self.override_layout, V_out, P_out, Cp_out, Ct_out, 
-                      correct_by_tilt=True, tilt_val=tilts, vel_tilt=vel_tilt, farm_alignment_angle=self.farm_alignment_angle)
+                      correct_by_tilt=True, tilt_val=tilts, vel_tilt=vel_tilt, 
+                      farm_alignment_angle=self.farm_alignment_angle,
+                      use_alignment_reduction=self.use_alignment_reduction,
+                      max_reduction_fraction=self.max_reduction_fraction,
+                      alignment_tolerance_deg=self.alignment_tolerance_deg,
+                      V_rated=V_rated)
+            # va gt
         else:    
+            # va gt
+            # wlf_calc=wlf(diam, hub_height, turb_spacing, row_spacing, self.nturbine_per_row, nturbine, self.wind_data_file, \
+            #           self.floris_input, self.override_layout, V_out, P_out, Cp_out, Ct_out, farm_alignment_angle=self.farm_alignment_angle)
             wlf_calc=wlf(diam, hub_height, turb_spacing, row_spacing, self.nturbine_per_row, nturbine, self.wind_data_file, \
-                      self.floris_input, self.override_layout, V_out, P_out, Cp_out, Ct_out, farm_alignment_angle=self.farm_alignment_angle)
+                      self.floris_input, self.override_layout, V_out, P_out, Cp_out, Ct_out, 
+                      farm_alignment_angle=self.farm_alignment_angle,
+                      use_alignment_reduction=self.use_alignment_reduction,
+                      max_reduction_fraction=self.max_reduction_fraction,
+                      alignment_tolerance_deg=self.alignment_tolerance_deg,
+                      V_rated=V_rated)
+            # va gt
         wlf_calc.run()
 
         outputs['wake_loss_factor']=wlf_calc.wlf
+
+        # va gt
+        outputs['wake_loss_factor_raw']=wlf_calc.wlf_raw
+        outputs['wake_loss_alignment_fraction']=wlf_calc.alignment_fraction
+        outputs['wake_loss_alignment_reduction_coeff']=wlf_calc.alignment_reduction_coeff
+        outputs['wake_loss_prob_below_rated']=wlf_calc.prob_below_rated
+        # va gt
 
         outputs['Cp_out_post']=Cp_out
         outputs['Ct_out_post']=Ct_out
@@ -190,7 +238,7 @@ if __name__=='__main__':
     # modeling_options["Floris"]["floris_config_file"]=os.path.abspath('/home/gt/qbweis-CM/weis/wakelossfact/emgauss_floating_model.yaml')
     modeling_options["Floris"]["floris_config_file"]=os.path.abspath('emgauss_floating_model.yaml')
     # modeling_options["Floris"]["floris_wind_data_file"]='weis/wakelossfact/wind_data.txt'
-    modeling_options["Floris"]["floris_wind_data_file"]='wind_data.txt'
+    modeling_options["Floris"]["floris_wind_data_file"]='wind_data_Sicily_lat37.3_lon12.7.txt' #'wind_data.txt'
     modeling_options['WISDEM']['RotorSE']['n_pc']=12
     # modeling_options["floris_input"]='../floris/examples/mytests/emgauss_floating_IEA15MW.yaml'
     # modeling_options["wind_data_file"]='../floris/examples/mytests/wind_data_test.txt'

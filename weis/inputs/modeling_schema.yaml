@@ -255,7 +255,24 @@ properties:
                 type: number
                 default: 0.0
                 description: alignment angle of the rectangular layout
-    # va gt
+            # va gt
+            use_alignment_reduction:
+                type: boolean
+                default: False
+                description: Apply a reduction coefficient to the wake loss factor based on the fraction of turbine pairs aligned with the wind for each direction bin. Higher alignment -> less reduction
+            max_reduction_fraction:
+                type: number
+                default: 0.05
+                minimum: 0.0
+                maximum: 1.0
+                description: Maximum fractional reduction applied to the raw wake loss factor (e.g. 0.05 = 5%). Reached when no turbine pair is aligned with the wind.
+            alignment_tolerance_deg:
+                type: number
+                default: 15.0
+                minimum: 0.0
+                maximum: 90.0
+                description: Angular tolerance in degrees within which a downwind turbine pair is considered aligned with the wind direction
+            # va gt
     
     RAFT: &raft_modopt
         type: object
