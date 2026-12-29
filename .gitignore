@@ -124,3 +124,24 @@ wind/
 BEM/
 none/
 steady_state/
+
+# QBlade binaries (to be downloaded separately)
+QBladeCE_*/
+
+# Work results: keep out of the public repository
+# (leading "/" = repository root only, so docs/ images are not affected)
+/*.html
+/*.png
+/*.pptx
+/*.xlsx
+/test_orbit_output.dat
+/MED15_QB_*/
+
+# MED15 project cases (inputs and results)
+/qb_examples/QB_MED15*/
+
+# Site-specific wind data
+/weis/wakelossfact/wind_data_S*_lat*.txt
+
+# Windows download metadata
+*Zone.Identifier

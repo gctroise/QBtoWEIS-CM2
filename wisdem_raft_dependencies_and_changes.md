@@ -1,6 +1,6 @@
-# WISDEM 3.19.0: installed dependencies and code changes
+# WISDEM 3.19.0 and RAFT 1.3.2: installed dependencies and code changes
 
-## 1. Installed dependencies
+## 1. WISDEM installed dependencies
 
 Python packages required by WISDEM 3.19.0 (conda-forge), as installed in the `qbweiscm2-env` environment (Python 3.12).
 
@@ -26,7 +26,7 @@ Python packages required by WISDEM 3.19.0 (conda-forge), as installed in the `qb
 | sortedcontainers | 2.4.0 | conda-forge |
 | statsmodels | 0.14.5 | conda-forge |
 
-## 2. Code changes marked with `# va gt`
+## 2. WISDEM code changes marked with `# va gt`
 
 File paths are relative to the `wisdem` package folder. Line numbers refer to the modified files and include the `# va gt` markers.
 
@@ -357,5 +357,69 @@ Changes the unit of the `plant_aep` output from `USD/kW/h` to `kW*h`.
 # va gt
 # self.add_output("plant_aep", val=0.0, units="USD/kW/h")
 self.add_output("plant_aep", val=0.0, units="kW*h")
+# va gt
+```
+
+## 3. RAFT code changes marked with `# va gt`
+
+These changes apply to RAFT 1.3.2 (`openraft`, conda-forge). File paths are relative to the `raft` package folder. Line numbers refer to the modified files and include the `# va gt` markers.
+
+### `omdao_raft.py`
+
+#### Lines 66–68
+
+Adds the `rotor_orientation` discrete input, used to set the signs of overhang, shaft tilt and precone.
+
+```python
+# va gt
+self.add_discrete_input('rotor_orientation', val='upwind', desc='Orientation of rotor relative to wind')
+# va gt
+```
+
+#### Lines 300–303
+
+Changes the unit of the roll, pitch and yaw statistics from `rad` to `deg`, because RAFT already computes these values in degrees.
+
+```python
+# va gt
+# myunit = 'rad'
+myunit = 'deg'
+# va gt
+```
+
+#### Lines 422–425
+
+Reverses the sign of the overhang for upwind rotors, to follow the RAFT convention (negative overhang = upwind).
+
+```python
+# va gt
+#design['turbine']['overhang']      = float(inputs['turbine_overhang'])
+design['turbine']['overhang']      = float(inputs['turbine_overhang'])* (-1 if discrete_inputs['rotor_orientation'] == 'upwind' else 1)
+# va gt
+```
+
+#### Lines 465–470
+
+Reverses the signs of the shaft tilt and precone angles for upwind rotors.
+
+```python
+# va gt
+#design['turbine']['shaft_tilt'] = float(inputs['tilt'])
+design['turbine']['shaft_tilt'] = float(inputs['tilt'])* (-1 if discrete_inputs['rotor_orientation'] == 'upwind' else 1)
+#design['turbine']['precone']    = float(inputs['precone'])
+design['turbine']['precone']    = float(inputs['precone'])* (-1 if discrete_inputs['rotor_orientation'] == 'upwind' else 1)
+# va gt
+```
+
+### `raft_model.py`
+
+#### Lines 1721–1724
+
+Passes the turbine tilt to `runCCBlade` as `tilt`. The original argument, `ptfm_pitch`, is not accepted by that function and raises an error.
+
+```python
+# va gt
+# loads, derivs = self.fowtList[nfowt].rotorList[nrotor].runCCBlade(uhub,  ptfm_pitch=turbine_tilt, )
+loads, derivs = self.fowtList[nfowt].rotorList[nrotor].runCCBlade(uhub, tilt=turbine_tilt )
 # va gt
 ```

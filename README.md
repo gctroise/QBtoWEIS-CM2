@@ -45,7 +45,7 @@ The installation instructions below use the environment name, "qbweiscm2-env," b
         pip install -e .
      These commands also install the packages required by WEIS. The main ones are listed, with their reference versions, in [weis_dependencies.md](weis_dependencies.md).
 
-3. Apply the required changes to WISDEM. QBtoWEIS-CM2 needs a modified version of WISDEM 3.19.0. Edit the installed files as described in [wisdem_dependencies_and_changes.md](wisdem_dependencies_and_changes.md).
+3. Apply the required changes to WISDEM and RAFT. QBtoWEIS-CM2 needs modified versions of WISDEM 3.19.0 and RAFT 1.3.2 (`openraft`). Edit the installed files as described in [wisdem_raft_dependencies_and_changes.md](wisdem_raft_dependencies_and_changes.md).
 
 **NOTE:** Activate the environment with `conda activate qbweiscm2-env` every time you use QBtoWEIS-CM2.
 
@@ -125,12 +125,14 @@ Verify that the correct package versions are installed (with the environment act
 
         conda list openfast   # openfast and openfast_io should both be 4.0.2
         conda list wisdem     # wisdem should be 3.19.0
+        conda list openraft   # openraft should be 1.3.2
 
-The reference versions of the other packages are listed in [weis_dependencies.md](weis_dependencies.md) (WEIS) and [wisdem_dependencies_and_changes.md](wisdem_dependencies_and_changes.md) (WISDEM).
+The reference versions of the other packages are listed in [weis_dependencies.md](weis_dependencies.md) (WEIS) and [wisdem_raft_dependencies_and_changes.md](wisdem_raft_dependencies_and_changes.md) (WISDEM).
 If a version does not match, reinstall only the affected package:
 
         conda install -c conda-forge openfast==4.0.2
         pip install openfast_io==4.0.2
         conda install -c conda-forge wisdem==3.19.0
+        conda install -c conda-forge openraft==1.3.2
 
-**NOTE:** Reinstalling WISDEM overwrites the modified files. The changes described in `wisdem_dependencies_and_changes.md` must then be applied again.
+**NOTE:** Reinstalling WISDEM or RAFT overwrites the modified files. The changes described in `wisdem_raft_dependencies_and_changes.md` for the reinstalled package must then be applied again.
