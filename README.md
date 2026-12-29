@@ -2,13 +2,27 @@
 
 **QBtoWEIS-CM2** is an extension of QBtoWEIS with a more detailed cost model. It calculates the fixed charge rate (FCR), the operational expenditure (OPEX) and the wake loss factor within the framework and uses them to compute the levelized cost of energy (LCOE).
 
+## Acknowledgements and Attribution
+
+QBtoWEIS-CM2 is a fork of [QBtoWEIS](https://github.com/RobertBehrensDeLuna/QBtoWEIS), originally developed by Robert Behrens de Luna.
+
+QBtoWEIS builds upon the [WEIS](https://github.com/WISDEM/WEIS) framework developed by the National Laboratory of the Rockies (NLR) and integrates QBlade for floating offshore wind turbine simulations and optimization.
+
+We gratefully acknowledge the original developers and contributors of QBtoWEIS, WEIS, QBlade, FLORIS, WISDEM and RAFT for their contributions to the development of these computational tools.
+
+QBtoWEIS-CM2 extends the original framework through the implementation of an enhanced techno-economic model, including:
+- Fixed Charge Rate (FCR) calculation.
+- Operational Expenditure (OPEX) estimation.
+- Wind farm wake loss estimation using FLORIS.
+- Integration of these contributions into the Levelized Cost of Energy (LCOE) calculation.
+
 ## QBtoWEIS
 
 [QBtoWEIS](https://github.com/rbehrensdeluna/QBtoWEIS) is a framework that integrates the capabilities of QBlade to expand the design and optimization process for floating offshore wind turbines. By adding computationally highly optimized methods for wake aerodynamics and structural modeling, QBtoWEIS creates an even more versatile and powerful multi-fidelity toolchain, offering greater flexibility in co-design and optimization.
 
 ## WEIS
 
-[WEIS](https://github.com/WISDEM/WEIS) is a comprehensive framework developed by the National Renewable Energy Laboratory (NREL) that integrates several NREL-developed tools for the design optimization of floating offshore wind turbines. It facilitates aero-servo-hydro-elastic modeling, structural analysis, and control system design, enabling a holistic approach to floating wind turbine development.
+[WEIS](https://github.com/WISDEM/WEIS) is a comprehensive framework developed by the National Laboratory of the Rockies (NLR) that integrates several NLR-developed tools for the design optimization of floating offshore wind turbines. It facilitates aero-servo-hydro-elastic modeling, structural analysis, and control system design, enabling a holistic approach to floating wind turbine development.
 
 ## QBlade
 
@@ -18,7 +32,7 @@
 
 ## FLORIS
 
-[FLORIS](https://github.com/NatLabRockies/floris) is a controls-focused wind farm simulation software, developed by NREL, that incorporates steady-state engineering wake models into a Python framework. QBtoWEIS-CM2 uses it to estimate the wake loss factor of the wind farm. FLORIS 4.2.1 is installed automatically with the conda environment, so no separate installation is needed.
+[FLORIS](https://github.com/NatLabRockies/floris) is a controls-focused wind farm simulation software, developed by NLR, that incorporates steady-state engineering wake models into a Python framework. QBtoWEIS-CM2 uses it to estimate the wake loss factor of the wind farm. FLORIS 4.2.1 is installed automatically with the conda environment, so no separate installation is needed.
 
 [FLORIS documentation](https://natlabrockies.github.io/floris/)
 
@@ -136,3 +150,31 @@ If a version does not match, reinstall only the affected package:
         conda install -c conda-forge openraft==1.3.2
 
 **NOTE:** Reinstalling WISDEM or RAFT overwrites the modified files. The changes described in `wisdem_raft_dependencies_and_changes.md` for the reinstalled package must then be applied again.
+
+## Funding and Acknowledgements
+
+The development of QBtoWEIS-CM2, including the adaptations and extensions of the original QBtoWEIS framework for the cost assessment of floating offshore wind systems, was
+carried out within the framework of the [FLOATFARM](https://floatfarm-project.eu/) project.
+
+FLOATFARM (Developing the Next Generation of Environmentally-Friendly Floating Wind Farms with Innovative Technologies and Sustainable Solutions) has received funding from the European Union's Horizon Europe research and innovation programme under [Grant Agreement No. 101136091](https://cordis.europa.eu/project/id/101136091).
+
+**Funded by the European Union.**
+
+## License
+
+QBtoWEIS-CM2 is distributed under the Apache License, Version 2.0.
+
+The original QBtoWEIS framework is also distributed under the Apache License, Version 2.0.
+
+The original software and the modifications introduced in this fork are subject to their respective copyright notices.
+
+See the [LICENSE](LICENSE) file for details.
+
+Third-party software and dependencies remain subject to their respective licenses.
+
+## Citation
+
+If you use QBtoWEIS-CM2 in your research, please cite the corresponding software release using the citation metadata provided in [CITATION.cff](CITATION.cff).
+
+We also encourage users to cite the original QBtoWEIS framework and the underlying software tools used in their analyses.
+
