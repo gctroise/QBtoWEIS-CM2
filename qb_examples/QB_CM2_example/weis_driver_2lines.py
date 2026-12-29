@@ -1,0 +1,27 @@
+import os
+import time
+import sys
+
+from weis.glue_code.runWEIS     import run_weis
+from openmdao.utils.mpi  import MPI
+
+## File management
+run_dir                 = os.path.dirname( os.path.realpath(__file__) )
+fname_wt_input          = run_dir + os.sep + "MED15-308_v20.4.0_IEA22MWsemi_2lines_mod.yaml"
+
+fname_modeling_options  = run_dir + os.sep + 'modeling_options_dlc11_QB_med.yaml'
+
+fname_analysis_options  = run_dir + os.sep + 'analysis_options_opt_lcoe_QB_med.yaml'
+
+
+tt = time.time()
+wt_opt, modeling_options, opt_options = run_weis(fname_wt_input, fname_modeling_options, fname_analysis_options)
+
+if MPI:
+    rank = MPI.COMM_WORLD.Get_rank()
+else:
+    rank = 0
+if rank == 0:
+    print("Run time: %f"%(time.time()-tt))
+    sys.stdout.flush()
+
