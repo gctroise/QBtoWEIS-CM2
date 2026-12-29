@@ -1,11 +1,68 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
-authors:
-  - family-names: "Behrens de Luna"
-    given-names: "Robert"
-    orcid: "0000-0002-0360-7399"
-title: "QBtoWEIS"
+message: "If you use QBtoWEIS-CM2 in your research, 
+  please cite this software and acknowledge 
+  the original QBtoWEIS framework listed 
+  in the references section."
+
+title: "QBtoWEIS-CM2"
+
+type: "software"
 version: "1.0.0"
-doi: 10.5281/zenodo.14754213
-date-released: "2025-01-01"
-repository-code: "https://github.com/rbehrensdeluna/QBtoWEIS"
+license: "Apache-2.0"
+
+abstract: "QBtoWEIS-CM2 is an extension of the QBtoWEIS
+  framework for the integrated design and
+  optimization of floating offshore wind turbines.
+
+  The software introduces an enhanced cost model
+  that enables the calculation of the Fixed Charge
+  Rate (FCR), Operational Expenditure (OPEX),
+  and wind farm wake losses through FLORIS.
+
+  These contributions are integrated into the
+  calculation of the Levelized Cost of Energy
+  (LCOE) to support the techno-economic assessment
+  of floating offshore wind technologies."
+
+authors:
+  - family-names: "Troise"
+    given-names: "Giancarlo"
+    affiliation: "Seapower scrl"
+
+  - family-names: "Auriemma"
+    given-names: "Vincenzo"
+    affiliation: "Seapower scrl"
+
+  - family-names: "Coiro"
+    given-names: "Domenico P."
+    affiliation: "University of Naples Federico II"
+repository-code: "https://github.com/gctroise/QBtoWEIS-CM2"
+
+keywords:
+  - "floating offshore wind"
+  - "wind energy"
+  - "techno-economic analysis"
+  - "cost modelling"
+  - "LCOE"
+  - "OPEX"
+  - "fixed charge rate"
+  - "wake losses"
+  - "FLORIS"
+  - "QBlade"
+  - "WEIS"
+  - "QBtoWEIS"
+references:
+  - type: software
+    title: "QBtoWEIS"
+    
+    authors:
+      - family-names: "Behrens de Luna"
+        given-names: "Robert"
+        orcid: "0000-0002-0360-7399"
+    version: "1.0.0"
+    license: "Apache-2.0"
+    doi: 10.5281/zenodo.14754213
+    repository-code: "https://github.com/rbehrensdeluna/QBtoWEIS"
+    
+    scope: "Original software framework from which 
+      QBtoWEIS-CM2 was forked and further developed."
