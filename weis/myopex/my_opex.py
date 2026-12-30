@@ -1,3 +1,8 @@
+# Developed by the QBtoWEIS-CM2 development team.
+#
+# This file is part of QBtoWEIS-CM2, developed within
+# the framework of the FLOATFARM project.
+
 import numpy as np
 import os, sys, time, json
 import openmdao.api as om

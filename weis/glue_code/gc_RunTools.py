@@ -1,3 +1,8 @@
+# Modified by the QBtoWEIS-CM2 development team.
+#
+# This file has been modified from the original QBtoWEIS
+# implementation within the framework of the FLOATFARM project.
+
 import os
 import matplotlib.pyplot as plt
 import openmdao.api as om

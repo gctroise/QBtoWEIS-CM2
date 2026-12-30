@@ -1,5 +1,10 @@
 """Wake loss factor API"""
 
+# Developed by the QBtoWEIS-CM2 development team.
+#
+# This file is part of QBtoWEIS-CM2, developed within
+# the framework of the FLOATFARM project.
+
 from wisdem import inputs
 
 from weis.wakelossfact.wlf_calculation import calculationWLF as wlf
@@ -235,7 +240,6 @@ if __name__=='__main__':
         )
     wt_init, modeling_options, opt_options = wt_initial.get_input_data()
 
-    # modeling_options["Floris"]["floris_config_file"]=os.path.abspath('/home/gt/qbweis-CM/weis/wakelossfact/emgauss_floating_model.yaml')
     modeling_options["Floris"]["floris_config_file"]=os.path.abspath('emgauss_floating_model.yaml')
     # modeling_options["Floris"]["floris_wind_data_file"]='weis/wakelossfact/wind_data.txt'
     modeling_options["Floris"]["floris_wind_data_file"]='wind_data_Sicily_lat37.3_lon12.7.txt' #'wind_data.txt'

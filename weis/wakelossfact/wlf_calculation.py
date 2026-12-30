@@ -1,5 +1,10 @@
 """Wake loss factor calculation"""
 
+# Developed by the QBtoWEIS-CM2 development team.
+#
+# This file is part of QBtoWEIS-CM2, developed within
+# the framework of the FLOATFARM project.
+
 from floris.flow_visualization import calculate_horizontal_plane_with_turbines, show, visualize_cut_plane
 from floris.layout_visualization import plot_turbine_rotors, plot_turbine_labels
 
