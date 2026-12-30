@@ -1,20 +1,25 @@
+# Modified by the QBtoWEIS-CM2 development team.
+#
+# This file has been adapted from the original QBtoWEIS
+# configuration within the framework of the FLOATFARM project.
+
 [build-system]
 requires = ["setuptools", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "weis"
-version = "1.4"
-description = 'Wind Energy with Integrated Servo-control'
+name = "QBtoWEIS-CM2"
+version = "1.0.0"
+description = "QBtoWEIS-CM2: an extension of QBtoWEIS for cost assessment of floating offshore wind systems, developed within the FLOATFARM project."
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "Apache-2.0"}
-keywords = ["wind", "turbine", "mdao", "design", "optimization"]
+keywords = ["wind", "turbine", "mdao", "design", "optimization", "floating offshore wind", "cost assessment", "techno-economic analysis", "QBlade", "WEIS", "FLOATFARM"]
 authors = [
-  {name = "NREL WISDEM Team", email = "systems.engineering@nrel.gov" }
+  {name = "QBtoWEIS-CM2 development team"}
 ]
 maintainers = [
-  {name = "NREL WISDEM Team", email = "systems.engineering@nrel.gov" }
+  {name = "QBtoWEIS-CM2 development team"}
 ]
 classifiers = [  # Optional
   # How mature is this project? Common values are
@@ -92,8 +97,14 @@ docs = ["sphinx",
 # maintainers, and where to support the project financially. The key is
 # what's used to render the link text on PyPI.
 [project.urls]  # Optional
-"Homepage" = "https://github.com/WISDEM/WEIS"
-"Documentation" = "https://weis.readthedocs.io"
+"Homepage" = "https://github.com/gctroise/QBtoWEIS-CM2"
+"Repository" = "https://github.com/gctroise/QBtoWEIS-CM2"
+"Documentation" = "https://github.com/gctroise/QBtoWEIS-CM2#readme"
+"Upstream QBtoWEIS" = "https://github.com/rbehrensdeluna/QBtoWEIS"
+"Original WEIS" = "https://github.com/NLRWindSystems/WEIS"
+"WEIS Documentation" = "https://weis.readthedocs.io/"
+"FLOATFARM" = "https://floatfarm-project.eu/"
+"Grant Agreement" = "https://cordis.europa.eu/project/id/101136091"
 
 [project.scripts]
 weis = "weis.main:weis_cmd"
